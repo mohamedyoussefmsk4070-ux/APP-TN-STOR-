@@ -1,0 +1,223 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.providerLabel is string && data.providerLabel.size() >= 1 && data.providerLabel.size() <= 40 &&
+             (!('developerAccount' in data) || data.developerAccount is bool) &&
+             (!('developerStudio' in data) || (data.developerStudio is string && data.developerStudio.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWalletCard(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.cardType in ['GOOGLE', 'APPLE', 'TNPAY', 'PAYPAL'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+             data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 80 &&
+             data.lastFour is string && data.lastFour.size() == 4 && data.lastFour.matches('^[0-9]{4}$') &&
+             data.balanceCents is int && data.balanceCents >= 0 && data.balanceCents <= 100000000 &&
+             data.currency in ['USD', 'TND', 'EUR'] &&
+             data.defaultCard is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublishedApp(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.localAppId is string && data.localAppId.size() >= 1 && data.localAppId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 160)) &&
+             data.developer is string && data.developer.size() >= 1 && data.developer.size() <= 80 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.gameApp is bool &&
+             data.priceText is string && data.priceText.size() >= 1 && data.priceText.size() <= 20 &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40 &&
+             (!('accentColorHex' in data) || data.accentColorHex is int) &&
+             (!('secondaryColorHex' in data) || data.secondaryColorHex is int) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'providerLabel', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'providerLabel', 'developerAccount', 'developerStudio', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'providerLabel', 'developerAccount', 'developerStudio', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /cards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(cardId) &&
+                         incoming().keys().hasAll(['userId', 'cardType', 'title', 'holderName', 'lastFour', 'balanceCents', 'currency', 'defaultCard', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'cardType', 'title', 'holderName', 'lastFour', 'balanceCents', 'currency', 'defaultCard', 'createdAt', 'updatedAt']) &&
+                         isValidWalletCard(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(cardId) &&
+                         isValidWalletCard(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().cardType == existing().cardType &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'holderName', 'balanceCents', 'defaultCard', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+
+      match /published_apps/{appId} {
+        allow get: if isOwner(userId) && isValidId(appId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(appId) &&
+                         incoming().keys().hasAll(['userId', 'localAppId', 'name', 'developer', 'category', 'gameApp', 'priceText', 'iconKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localAppId', 'name', 'subtitle', 'developer', 'category', 'gameApp', 'priceText', 'iconKey', 'accentColorHex', 'secondaryColorHex', 'createdAt', 'updatedAt']) &&
+                         isValidPublishedApp(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(appId) &&
+                         isValidPublishedApp(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().localAppId == existing().localAppId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subtitle', 'developer', 'category', 'priceText', 'iconKey', 'accentColorHex', 'secondaryColorHex', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(appId);
+      }
+
+      match /purchases/{purchaseId} {
+        allow get: if isOwner(userId) && isValidId(purchaseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(purchaseId) &&
+                         incoming().keys().hasAll(['userId', 'itemType', 'title', 'amountCents', 'currency', 'paymentCardTitle', 'status', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemType', 'title', 'subtitle', 'amountCents', 'currency', 'paymentCardTitle', 'recipientEmail', 'giftCode', 'appId', 'status', 'createdAt']) &&
+                         incoming().userId is string && incoming().userId == userId &&
+                         incoming().itemType in ['APP_PURCHASE', 'GIFT_CARD_BUY', 'GIFT_CARD_SEND', 'GIFT_CARD_REDEEM'] &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
+                         (!('subtitle' in incoming()) || (incoming().subtitle is string && incoming().subtitle.size() <= 180)) &&
+                         incoming().amountCents is int && incoming().amountCents >= 0 && incoming().amountCents <= 100000000 &&
+                         incoming().currency in ['USD', 'EUR', 'TND'] &&
+                         incoming().paymentCardTitle is string && incoming().paymentCardTitle.size() >= 1 && incoming().paymentCardTitle.size() <= 80 &&
+                         (!('recipientEmail' in incoming()) || (incoming().recipientEmail is string && incoming().recipientEmail.size() <= 160)) &&
+                         (!('giftCode' in incoming()) || (incoming().giftCode is string && incoming().giftCode.size() <= 60)) &&
+                         (!('appId' in incoming()) || (incoming().appId is string && incoming().appId.size() <= 128)) &&
+                         incoming().status is string && incoming().status.size() >= 1 && incoming().status.size() <= 30 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(purchaseId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(notificationId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'title', 'message', 'read', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'title', 'message', 'read', 'createdAt']) &&
+                         incoming().userId is string && incoming().userId == userId &&
+                         incoming().category in ['PURCHASE', 'GIFT_CARD', 'REVIEW', 'GAME_CENTER', 'STORE_UPDATE'] &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
+                         incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 300 &&
+                         incoming().read is bool &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+        allow update: if isOwner(userId) && isValidId(notificationId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']) &&
+                         incoming().read is bool;
+
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isOwner(userId) && isValidId(reviewId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(reviewId) &&
+                         incoming().keys().hasAll(['userId', 'appId', 'appName', 'authorName', 'rating', 'body', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'appId', 'appName', 'authorName', 'rating', 'title', 'body', 'createdAt']) &&
+                         incoming().userId is string && incoming().userId == userId &&
+                         incoming().appId is string && incoming().appId.size() >= 1 && incoming().appId.size() <= 128 &&
+                         incoming().appName is string && incoming().appName.size() >= 1 && incoming().appName.size() <= 80 &&
+                         incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80 &&
+                         incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+                         (!('title' in incoming()) || (incoming().title is string && incoming().title.size() <= 120)) &&
+                         incoming().body is string && incoming().body.size() >= 1 && incoming().body.size() <= 600 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(reviewId);
+      }
+
+      match /game_center/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(docId) &&
+                         incoming().keys().hasAll(['userId', 'gamertag', 'xp', 'gamesPlayed', 'highScore', 'achievementsUnlocked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'gamertag', 'xp', 'gamesPlayed', 'highScore', 'achievementsUnlocked', 'createdAt', 'updatedAt']) &&
+                         incoming().userId is string && incoming().userId == userId &&
+                         incoming().gamertag is string && incoming().gamertag.size() >= 1 && incoming().gamertag.size() <= 60 &&
+                         incoming().xp is int && incoming().xp >= 0 && incoming().xp <= 10000000 &&
+                         incoming().gamesPlayed is int && incoming().gamesPlayed >= 0 && incoming().gamesPlayed <= 1000000 &&
+                         incoming().highScore is int && incoming().highScore >= 0 && incoming().highScore <= 100000000 &&
+                         incoming().achievementsUnlocked is list && incoming().achievementsUnlocked.size() <= 50 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) && isValidId(docId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['gamertag', 'xp', 'gamesPlayed', 'highScore', 'achievementsUnlocked', 'updatedAt']) &&
+                         incoming().gamertag is string && incoming().gamertag.size() >= 1 && incoming().gamertag.size() <= 60 &&
+                         incoming().xp is int && incoming().xp >= 0 && incoming().xp <= 10000000 &&
+                         incoming().gamesPlayed is int && incoming().gamesPlayed >= 0 && incoming().gamesPlayed <= 1000000 &&
+                         incoming().highScore is int && incoming().highScore >= 0 && incoming().highScore <= 100000000 &&
+                         incoming().achievementsUnlocked is list && incoming().achievementsUnlocked.size() <= 50 &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+    }
+  }
+}

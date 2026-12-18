@@ -1,0 +1,6 @@
+{
+  "name": "AppVault",
+  "description": "An editorial app storefront to discover, search, review, and manage apps and games.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

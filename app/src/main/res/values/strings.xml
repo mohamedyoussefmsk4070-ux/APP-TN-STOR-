@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">AppVault</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_games">Games</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_search">Search</string>
+    <string name="action_get">GET</string>
+    <string name="action_open">OPEN</string>
+    <string name="action_update">UPDATE</string>
+    <string name="action_update_all">Update All</string>
+    <string name="search_placeholder">Games, apps, stories, and more</string>
+    <string name="write_review">Write a Review</string>
+    <string name="submit_review">Submit</string>
+    <string name="cancel">Cancel</string>
+    <string name="share_app">Share</string>
+    <string name="whats_new">What\'s New</string>
+    <string name="ratings_and_reviews">Ratings &amp; Reviews</string>
+    <string name="app_privacy">App Privacy</string>
+    <string name="information">Information</string>
+    <string name="account_title">Account</string>
+    <string name="wallet_cards_title">Wallet &amp; Store Cards</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="add_card">Add Card</string>
+</resources>

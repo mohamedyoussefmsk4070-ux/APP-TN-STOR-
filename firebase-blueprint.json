@@ -1,0 +1,247 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "AppVault user account profile",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name"
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "providerLabel": {
+          "type": "string",
+          "description": "Linked identity provider label"
+        },
+        "developerAccount": {
+          "type": "boolean",
+          "description": "Whether user has activated an AppVault Developer Account"
+        },
+        "developerStudio": {
+          "type": "string",
+          "description": "Developer studio or publisher name"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "displayName", "providerLabel", "createdAt", "updatedAt"]
+    },
+    "WalletCard": {
+      "title": "WalletCard",
+      "description": "Digital store payment or gift card (Google, Apple, or My App TNPay)",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "cardType": {
+          "type": "string",
+          "enum": ["GOOGLE", "APPLE", "TNPAY", "PAYPAL"],
+          "description": "Brand type of the card or payment service"
+        },
+        "title": {
+          "type": "string",
+          "description": "Card display title"
+        },
+        "holderName": {
+          "type": "string",
+          "description": "Cardholder name"
+        },
+        "lastFour": {
+          "type": "string",
+          "description": "Last 4 digits of card or wallet identifier"
+        },
+        "balanceCents": {
+          "type": "integer",
+          "description": "Available card balance in minor currency units"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "TND", "EUR"],
+          "description": "Card currency code"
+        },
+        "defaultCard": {
+          "type": "boolean",
+          "description": "Whether this card is the default payment method"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "cardType", "title", "holderName", "lastFour", "balanceCents", "currency", "defaultCard", "createdAt", "updatedAt"]
+    },
+    "PublishedApp": {
+      "title": "PublishedApp",
+      "description": "User-published app or game synced to their AppVault developer account",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "localAppId": {
+          "type": "string",
+          "description": "Corresponding local store app ID"
+        },
+        "name": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "developer": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "gameApp": {
+          "type": "boolean"
+        },
+        "priceText": {
+          "type": "string"
+        },
+        "iconKey": {
+          "type": "string"
+        },
+        "accentColorHex": {
+          "type": "integer"
+        },
+        "secondaryColorHex": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "localAppId", "name", "developer", "category", "gameApp", "priceText", "iconKey", "createdAt", "updatedAt"]
+    },
+    "PurchaseRecord": {
+      "title": "PurchaseRecord",
+      "description": "App purchase, gift card order, or sent gift transaction receipt",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["APP_PURCHASE", "GIFT_CARD_BUY", "GIFT_CARD_SEND", "GIFT_CARD_REDEEM"] },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "TND"] },
+        "paymentCardTitle": { "type": "string" },
+        "recipientEmail": { "type": "string" },
+        "giftCode": { "type": "string" },
+        "appId": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemType", "title", "amountCents", "currency", "paymentCardTitle", "status", "createdAt"]
+    },
+    "StoreNotification": {
+      "title": "StoreNotification",
+      "description": "In-app notification for purchases, gift cards, reviews, and Game Center updates",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["PURCHASE", "GIFT_CARD", "REVIEW", "GAME_CENTER", "STORE_UPDATE"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "message", "read", "createdAt"]
+    },
+    "UserReview": {
+      "title": "UserReview",
+      "description": "User rating and written review synced to Firestore",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "appId": { "type": "string" },
+        "appName": { "type": "string" },
+        "authorName": { "type": "string" },
+        "rating": { "type": "integer" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "appId", "appName", "authorName", "rating", "body", "createdAt"]
+    },
+    "GameCenterProfile": {
+      "title": "GameCenterProfile",
+      "description": "Player Game Center stats, XP, unlocked achievements, and leaderboard score",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "gamertag": { "type": "string" },
+        "xp": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "highScore": { "type": "integer" },
+        "achievementsUnlocked": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "gamertag", "xp", "gamesPlayed", "highScore", "achievementsUnlocked", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user account profile"
+    },
+    "/users/{userId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/WalletCard" },
+      "description": "User wallet cards (Google Card, Apple Card, TNPay Card, PayPal)"
+    },
+    "/users/{userId}/published_apps/{appId}": {
+      "schema": { "$ref": "#/entities/PublishedApp" },
+      "description": "Apps published by the signed-in user"
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseRecord" },
+      "description": "User purchase history for apps and gift cards"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/StoreNotification" },
+      "description": "User notifications feed"
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/UserReview" },
+      "description": "User ratings and written reviews"
+    },
+    "/users/{userId}/game_center/{docId}": {
+      "schema": { "$ref": "#/entities/GameCenterProfile" },
+      "description": "User Game Center profile and achievements"
+    }
+  }
+}
